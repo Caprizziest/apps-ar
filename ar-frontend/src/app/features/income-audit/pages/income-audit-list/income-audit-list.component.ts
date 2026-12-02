@@ -27,8 +27,8 @@ import { Payment } from '../../../../core/models/ar.models';
         </div>
       </div>
 
-      <!-- 3 Summary Containers (/guest-folio Style) -->
-      <div class="folio-summary-cards">
+      <!-- 2 Summary Containers (/guest-folio Style) -->
+      <div class="folio-summary-cards folio-summary-cards-2">
         <div class="folio-s-card card-blue">
           <div class="s-card-top">
             <span>Total Transaksi Kas Masuk</span>
@@ -72,30 +72,6 @@ import { Payment } from '../../../../core/models/ar.models';
                 <small>Pending FA</small>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="folio-s-card card-emerald">
-          <div class="s-card-top">
-            <span>Mode Tampilan Audit</span>
-            <div class="icon-box"><i class="bi bi-layers-half"></i></div>
-          </div>
-          <div class="d-flex align-items-center gap-2 my-1">
-            <button type="button" class="capsule-filter-pill flex-grow-1 justify-content-center"
-              [class.active]="incomeAuditViewMode() === 'grouped'"
-              (click)="incomeAuditViewMode.set('grouped')">
-              <i class="bi bi-collection"></i>
-              <span>Grup per Bank</span>
-            </button>
-            <button type="button" class="capsule-filter-pill flex-grow-1 justify-content-center"
-              [class.active]="incomeAuditViewMode() === 'table'"
-              (click)="incomeAuditViewMode.set('table')">
-              <i class="bi bi-table"></i>
-              <span>Tabel Gabungan</span>
-            </button>
-          </div>
-          <div class="s-card-footer">
-            <span class="text-muted" style="font-size: 0.75rem;">Klik Verifikasi setelah cek rekening koran</span>
           </div>
         </div>
       </div>
@@ -157,7 +133,6 @@ import { Payment } from '../../../../core/models/ar.models';
             <div class="d-flex align-items-center gap-2">
               <span class="fw-bold text-dark fs-6">{{ group.name }}</span>
               <span class="v3-mono text-secondary small">({{ group.accountNumber }})</span>
-              <span class="badge bg-secondary-subtle text-secondary border small" *ngIf="group.isDefault">Default AR</span>
             </div>
             <div class="d-flex align-items-center gap-3">
               <div class="text-end">
@@ -448,7 +423,6 @@ export class IncomeAuditListComponent {
       id: b.id,
       name: b.bankName,
       accountNumber: b.accountNumber,
-      isDefault: b.isDefault,
       payments: this.arService.payments().filter(p => p.bankAccountId === b.id)
     }));
 
@@ -456,7 +430,6 @@ export class IncomeAuditListComponent {
       id: 'cash_other',
       name: 'Kas Front Office & Lainnya',
       accountNumber: 'Cash / Direct',
-      isDefault: false,
       payments: this.arService.payments().filter(p => !p.bankAccountId)
     };
 

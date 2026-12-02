@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ArDataService } from '../../../../core/services/ar-data.service';
@@ -180,11 +180,28 @@ export class InvoiceFormComponent {
   readonly arService = inject(ArDataService);
   readonly navService = inject(NavigationService);
 
-  formCustomerId = signal<string>('cust-1');
+  formCustomerId = signal<string>('');
   formIssueDate = signal<string>(this.arService.today);
   formDueDate = signal<string>('2026-10-16');
   formInvoiceType = signal<string>('Banquet & Event Billing');
   formNotes = signal<string>('Pembayaran melalui rekening BCA Hotel. Mohon cantumkan nomor faktur.');
+
+  constructor() {
+    effect(() => {
+      const customers = this.arService.customers();
+      const selected = this.navService.selectedCustomer();
+      const currentId = this.formCustomerId();
+
+      if (selected && customers.some(c => c.id === selected.id) && !currentId) {
+        this.onCustomerSelected(selected.id);
+        return;
+      }
+
+      if (customers.length > 0 && !customers.some(c => c.id === currentId)) {
+        this.onCustomerSelected(customers[0].id);
+      }
+    });
+  }
 
   taxRate = signal<number>(11);
   pphRate = signal<number>(2);

@@ -30,7 +30,6 @@ import { ConfirmDialogComponent, DeleteModalState } from '../../../shared/compon
                 <th>Bank</th>
                 <th>No. Rekening</th>
                 <th>Atas Nama</th>
-                <th>Status</th>
                 <th class="text-end">Aksi</th>
               </tr>
             </thead>
@@ -39,11 +38,6 @@ import { ConfirmDialogComponent, DeleteModalState } from '../../../shared/compon
                 <td class="fw-semibold text-dark">{{ bank.bankName }}</td>
                 <td class="v3-mono fw-bold fs-6">{{ bank.accountNumber }}</td>
                 <td>{{ bank.accountHolder }}</td>
-                <td>
-                  <span *ngIf="bank.isDefault"
-                    class="badge bg-success-subtle text-success border border-success-subtle">Utama (Default)</span>
-                  <span *ngIf="!bank.isDefault" class="badge bg-light text-muted border">Operasional</span>
-                </td>
                 <td class="text-end">
                   <div class="d-inline-flex gap-1">
                     <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.75rem;"
@@ -91,15 +85,6 @@ import { ConfirmDialogComponent, DeleteModalState } from '../../../shared/compon
               <input id="bank-form-holder" type="text" class="form-control form-control-sm" placeholder="Contoh: PT Galesong Pratama"
                 [ngModel]="formAccountHolder()" (ngModelChange)="formAccountHolder.set($event)">
             </div>
-            <div class="col-12">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="defaultBankCheck"
-                  [ngModel]="formIsDefault()" (ngModelChange)="formIsDefault.set($event)">
-                <label class="form-check-label small" for="defaultBankCheck">
-                  Jadikan sebagai rekening utama (default) penagihan
-                </label>
-              </div>
-            </div>
           </div>
         </div>
         <div class="v3-modal-footer">
@@ -130,7 +115,6 @@ export class BankAccountsComponent {
   formBankName = signal<string>('');
   formAccountNumber = signal<string>('');
   formAccountHolder = signal<string>('');
-  formIsDefault = signal<boolean>(false);
 
   showDeleteModal = signal<boolean>(false);
   deleteState = signal<DeleteModalState | null>(null);
@@ -176,7 +160,6 @@ export class BankAccountsComponent {
     this.formBankName.set('');
     this.formAccountNumber.set('');
     this.formAccountHolder.set('PT Galesong Pratama');
-    this.formIsDefault.set(false);
     this.showBankAccountModal.set(true);
   }
 
@@ -185,7 +168,6 @@ export class BankAccountsComponent {
     this.formBankName.set(bank.bankName);
     this.formAccountNumber.set(bank.accountNumber);
     this.formAccountHolder.set(bank.accountHolder);
-    this.formIsDefault.set(!!bank.isDefault);
     this.showBankAccountModal.set(true);
   }
 
@@ -195,44 +177,35 @@ export class BankAccountsComponent {
     const payload = {
       bankName: this.formBankName().trim(),
       accountNumber: this.formAccountNumber().trim(),
-      accountHolder: this.formAccountHolder().trim(),
-      isDefault: this.formIsDefault()
+      accountHolder: this.formAccountHolder().trim()
     };
 
     const id = this.editingBankId();
     if (id) {
-      this.arService.bankAccounts.update(list =>
-        list.map(b => b.id === id ? { ...b, ...payload } : (payload.isDefault ? { ...b, isDefault: false } : b))
-      );
+      this.arService.updateBankAccount(id, payload);
     } else {
-      const newBank: BankAccount = {
-        id: 'bank-' + Date.now(),
-        ...payload
-      };
-      if (payload.isDefault) {
-        this.arService.bankAccounts.update(list => list.map(b => ({ ...b, isDefault: false })));
-      }
-      this.arService.bankAccounts.update(list => [...list, newBank]);
+      this.arService.createBankAccount(payload);
     }
 
     this.showBankAccountModal.set(false);
   }
 
   requestDeleteBankAccount(bank: BankAccount) {
+    const usedInPayment = this.arService.payments().some(p => p.bankAccountId === bank.id);
     this.deleteState.set({
       type: 'bank_account',
       id: bank.id,
       title: 'Hapus Rekening Bank',
       name: `${bank.bankName} - ${bank.accountNumber}`,
       message: 'Apakah Anda yakin ingin menghapus rekening bank ini dari master data?',
-      canDelete: !bank.isDefault,
-      blockedReason: bank.isDefault ? 'Rekening utama (default) tidak dapat dihapus.' : undefined
+      canDelete: !usedInPayment,
+      blockedReason: usedInPayment ? 'Rekening bank ini telah digunakan pada transaksi pembayaran dan tidak dapat dihapus.' : undefined
     });
     this.showDeleteModal.set(true);
   }
 
   executeDelete(state: DeleteModalState) {
-    this.arService.bankAccounts.update(list => list.filter(b => b.id !== state.id));
+    this.arService.deleteBankAccount(state.id);
     this.showDeleteModal.set(false);
   }
 }

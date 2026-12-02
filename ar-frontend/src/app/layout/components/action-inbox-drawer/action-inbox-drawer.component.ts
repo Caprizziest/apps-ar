@@ -63,22 +63,22 @@ import { RupiahPipe } from '../../../shared/pipes/rupiah.pipe';
             </div>
 
             <div class="d-flex flex-column gap-2">
-              <div *ngFor="let inv of priorityOverdueInvoices()" class="v3-inbox-card v3-inbox-card-overdue shadow-sm">
+              <div *ngFor="let item of overdueItems(); trackBy: trackByOverdueItem" class="v3-inbox-card v3-inbox-card-overdue shadow-sm">
                 <div class="d-flex align-items-start justify-content-between gap-2">
                   <div>
                     <div class="d-flex align-items-center gap-1.5">
                       <a href="javascript:void(0)" class="v3-mono fw-bold text-primary text-decoration-none"
-                        style="font-size: 0.85rem;" (click)="viewInvoice(inv)">
-                        {{ inv.invoiceNumber }}
+                        style="font-size: 0.85rem;" (click)="viewInvoice(item.invoice)">
+                        {{ item.invoice.invoiceNumber }}
                       </a>
                       <span class="v3-badge v3-badge-overdue" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">
-                        +{{ getDaysPastDue(inv.dueDate) }} hari
+                        +{{ item.daysPastDue }} hari
                       </span>
                     </div>
-                    <div class="fw-bold text-dark mt-1" style="font-size: 0.85rem;">{{ inv.customerName }}</div>
+                    <div class="fw-bold text-dark mt-1" style="font-size: 0.85rem;">{{ item.invoice.customerName }}</div>
 
                     <div class="text-muted small mt-1 d-flex flex-wrap align-items-center gap-2"
-                      *ngIf="getCustomer(inv.customerId) as cust">
+                      *ngIf="item.customer as cust">
                       <span><i class="bi bi-person me-1"></i>{{ cust.contactPerson }}</span>
                       <span>&bull;</span>
                       <a [href]="'tel:' + cust.phone" class="text-primary text-decoration-none v3-mono fw-medium">
@@ -88,24 +88,24 @@ import { RupiahPipe } from '../../../shared/pipes/rupiah.pipe';
                   </div>
 
                   <div class="text-end">
-                    <div class="v3-mono fw-bold text-danger fs-6">{{ inv.balanceDue | rupiah }}</div>
-                    <div class="text-muted v3-mono" style="font-size: 0.68rem;" *ngIf="inv.amountPaid > 0">
-                      Sisa dari {{ inv.total | rupiah }}
+                    <div class="v3-mono fw-bold text-danger fs-6">{{ item.invoice.balanceDue | rupiah }}</div>
+                    <div class="text-muted v3-mono" style="font-size: 0.68rem;" *ngIf="item.invoice.amountPaid > 0">
+                      Sisa dari {{ item.invoice.total | rupiah }}
                     </div>
                   </div>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between pt-2 mt-2 border-top border-light">
                   <span class="text-muted" style="font-size: 0.72rem;">
-                    Jatuh tempo: <strong class="v3-mono text-dark">{{ inv.dueDate }}</strong>
+                    Jatuh tempo: <strong class="v3-mono text-dark">{{ item.invoice.dueDate }}</strong>
                   </span>
                   <div class="d-flex gap-1.5">
                     <button type="button" class="btn btn-sm btn-light border py-1 px-2.5" style="font-size: 0.72rem;"
-                      (click)="viewInvoice(inv)">
+                      (click)="viewInvoice(item.invoice)">
                       Rincian
                     </button>
                     <button type="button" class="v3-btn-primary py-1 px-3" style="font-size: 0.72rem;"
-                      [disabled]="isViewer" (click)="onRecordPaymentForInvoice(inv)">
+                      [disabled]="isViewer" (click)="onRecordPaymentForInvoice(item.invoice)">
                       Catat Bayar
                     </button>
                   </div>
@@ -131,7 +131,7 @@ import { RupiahPipe } from '../../../shared/pipes/rupiah.pipe';
             </div>
 
             <div class="d-flex flex-column gap-2">
-              <div *ngFor="let inv of draftInvoices()" class="v3-inbox-card v3-inbox-card-draft shadow-sm">
+              <div *ngFor="let inv of draftInvoices(); trackBy: trackByInvoiceId" class="v3-inbox-card v3-inbox-card-draft shadow-sm">
                 <div class="d-flex align-items-center justify-content-between gap-2">
                   <div>
                     <div class="d-flex align-items-center gap-1.5">
@@ -220,6 +220,19 @@ export class ActionInboxDrawerComponent {
       .sort((a, b) => b.balanceDue - a.balanceDue);
   });
 
+  overdueItems = computed(() => {
+    const todayTime = new Date(this.arService.today).getTime();
+    return this.priorityOverdueInvoices().map(invoice => {
+      const dueTime = new Date(invoice.dueDate).getTime();
+      const diff = Math.floor((todayTime - dueTime) / (1000 * 60 * 60 * 24));
+      return {
+        invoice,
+        daysPastDue: diff > 0 ? diff : 0,
+        customer: this.arService.getCustomer(invoice.customerId)
+      };
+    });
+  });
+
   draftInvoices = computed(() => {
     return this.arService.invoices()
       .filter(i => i.status === 'Draft')
@@ -234,15 +247,12 @@ export class ActionInboxDrawerComponent {
     return this.arService.currentUser().role === 'Viewer';
   }
 
-  getCustomer(customerId: string) {
-    return this.arService.getCustomer(customerId);
+  trackByInvoiceId(_index: number, inv: Invoice): string {
+    return inv.id;
   }
 
-  getDaysPastDue(dueDateStr: string): number {
-    const dueTime = new Date(dueDateStr).getTime();
-    const todayTime = new Date(this.arService.today).getTime();
-    const diff = Math.floor((todayTime - dueTime) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : 0;
+  trackByOverdueItem(_index: number, item: { invoice: Invoice }): string {
+    return item.invoice.id;
   }
 
   viewInvoice(inv: Invoice) {

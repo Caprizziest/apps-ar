@@ -365,7 +365,7 @@ export class DpListComponent {
   selectedDpCustomerId = signal<string | null>(null);
 
   showRecordDpModal = signal<boolean>(false);
-  dpRecordCustomerId = signal<string>('cust-1');
+  dpRecordCustomerId = signal<string>('');
   dpRecordAmount = signal<number>(10000000);
   dpRecordMethod = signal<any>('bank_transfer');
   dpRecordChannel = signal<string>('BCA Hotel');
@@ -373,7 +373,7 @@ export class DpListComponent {
   dpRecordNotes = signal<string>('');
 
   showApplyDpModal = signal<boolean>(false);
-  dpApplyCustomerId = signal<string>('cust-1');
+  dpApplyCustomerId = signal<string>('');
   dpApplyInvoiceId = signal<string>('');
   dpApplyAmount = signal<number>(0);
   dpApplyNotes = signal<string>('');
@@ -442,7 +442,7 @@ export class DpListComponent {
   }
 
   openRecordDpModal(customerId?: string) {
-    if (customerId) this.dpRecordCustomerId.set(customerId);
+    this.dpRecordCustomerId.set(customerId || this.arService.customers()[0]?.id || '');
     this.dpRecordAmount.set(10000000);
     this.dpRecordRef.set('TRF-DP-' + Math.floor(100000 + Math.random() * 900000));
     this.dpRecordNotes.set('Setoran uang muka');
@@ -450,9 +450,8 @@ export class DpListComponent {
   }
 
   openApplyDpModal(customerId?: string) {
-    if (customerId) {
-      this.dpApplyCustomerId.set(customerId);
-    }
+    const targetCustomerId = customerId || this.arService.customers().find(c => (c.dpBalance || 0) > 0)?.id || this.arService.customers()[0]?.id || '';
+    this.dpApplyCustomerId.set(targetCustomerId);
     const eligible = this.dpApplyEligibleInvoices();
     if (eligible.length > 0) {
       this.dpApplyInvoiceId.set(eligible[0].id);

@@ -46,6 +46,14 @@ Proyek ini terdiri dari dua bagian utama di dalam satu folder (`apps-ar`):
 * Setiap kali pengguna menambah, mengubah, atau menghapus data di layar, perubahan langsung tampil di layar dan dikirim ke database Laravel.
 * **Fitur Cadangan Offline**: Jika server Laravel (`ar-backend`) sedang tidak dinyalakan, tampilan web Angular **tetap bisa dibuka dan dicoba** menggunakan data contoh yang tersimpan di memori browser (tetapi kalau halaman di-*refresh*, perubahan datanya kembali ke awal). Agar data tersimpan permanen di database, pastikan server `ar-backend` selalu dinyalakan.
 
+### Alur Utama Proses Piutang (Flowchart)
+
+![Alur Utama Proses Piutang](./docs/images/flowchart-alur-piutang.png)
+
+### Siklus Status Invoice
+
+![Siklus Status Invoice](./docs/images/flowchart-siklus-invoice.png)
+
 ---
 
 ## 3. Susunan Folder & File Penting
@@ -164,6 +172,10 @@ Di pojok kanan atas aplikasi terdapat menu **Role Switcher** untuk mencoba tampi
 ---
 
 ## 6. Struktur Tabel Database (11 Tabel)
+
+### Entity Relationship Diagram (ERD)
+
+![ERD Aplikasi Accounts Receivable](./docs/images/erd-database.png)
 
 Seluruh tabel dibuat melalui file `ar-backend/database/migrations/`:
 
